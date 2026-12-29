@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><title>Kakuge</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="fx"></canvas>
+<div id="game" hidden>
+  <div id="top">
+    <div class="side left"><div class="bar"><i class="lost"></i><i class="life"></i></div><div class="shield"><b></b></div><div class="under"><b class="name"></b><span class="wins"></span></div><div class="meter"><i><b></b></i><i><b></b></i></div><div class="card"></div></div>
+    <div id="clock">99</div>
+    <div class="side right"><div class="bar"><i class="lost"></i><i class="life"></i></div><div class="shield"><b></b></div><div class="under"><b class="name"></b><span class="wins"></span></div><div class="meter"><i><b></b></i><i><b></b></i></div><div class="card"></div></div>
+  </div>
+  <div class="combo left"><b></b><span>HITS</span></div>
+  <div class="combo right"><b></b><span>HITS</span></div>
+  <div class="tag left"></div>
+  <div class="tag right"></div>
+  <div id="call"></div>
+  <div id="warn" hidden>!<small>CAR</small></div>
+  <div id="wait" hidden>通信を待っています…</div>
+  <div id="guide"></div>
+  <div id="menu" hidden></div>
+</div>
+<div id="look" hidden><b></b><div class="card"></div><p></p></div>
+<div id="ask" hidden><p></p><div class="card"></div><div><kbd>Y</kbd><span class="yes"></span><kbd>N</kbd><span class="no"></span></div><i></i></div>
+<div id="keys" hidden><h2></h2><p class="hint"></p><div class="rows"></div><div class="arts"></div><div class="foot"><button class="reset"></button><button class="done"></button></div></div>
+<div id="notice"></div>
+<script src="sound.js"></script>
+<script src="fx.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
