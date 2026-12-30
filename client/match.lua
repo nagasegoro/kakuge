@@ -1,6 +1,7 @@
 -- 1 試合の進行。60 分の 1 秒ごとに計算を進める。通信対戦では、両方の入力がそろったコマだけ進む
 Match = {}
 local STEP = 1000 / 60
+local GIVEUP = (math.max(3, Config.LostSeconds) + 5) * 1000 -- サーバーが先に「途絶えた人の負け」を決められるよう、それより長く待つ
 local M
 local keys, pad = 0, 0
 
@@ -168,7 +169,7 @@ Match.loadAnims = loadAnims
 function Match.start(opts)
     local watch = opts.watch
     local ped = watch and watch.ped or PlayerPedId()
-    M = { watch = watch, rival = watch and Cpu.new(watch.level, GetGameTimer() + 977, watch.full[1]) or nil, id = opts.id, me = opts.me, delay = opts.delay or 0, mine = {}, theirs = {}, swing = {}, out = {}, sent = 0, written = 0, sentAt = 0, foe = opts.foe, hide = opts.hide, done = opts.done, ped = ped, health = GetEntityHealth(ped),
+    M = { watch = watch, rival = watch and Cpu.new(watch.level, GetGameTimer() + 977, watch.full[1]) or nil, id = opts.id, me = opts.me, delay = opts.delay or 0, mine = {}, theirs = {}, swing = {}, out = {}, sent = 0, written = 0, sentAt = 0, beatAt = 0, foe = opts.foe, hide = opts.hide, done = opts.done, ped = ped, health = GetEntityHealth(ped),
           cpu = not opts.id and Cpu.new(opts.level, GetGameTimer(), watch and watch.full[2]) or nil, world = Engine.new(opts.seed, opts.stage.wall, opts.stage.gap, opts.arts), stage = opts.stage }
     local this = M
     keys = 0
@@ -200,6 +201,10 @@ function Match.start(opts)
             pad = readPad()
             if M.hide and DoesEntityExist(M.hide) then SetEntityLocallyInvisible(M.hide) end
             SetEntityHealth(M.ped, M.health)
+            if M.id and now - M.beatAt >= 1000 then
+                M.beatAt = now
+                TriggerServerEvent('kakuge:beat', M.id)
+            end
             local w = M.world
             Hazard.update(w)
             acc = math.min(acc + dt, 200.0)
@@ -217,7 +222,7 @@ function Match.start(opts)
             if stuck then
                 waiting = waiting or now
                 if now - waiting > 300 then ui({ type = 'waiting', on = true }) end
-                if now - waiting > 10000 then
+                if now - waiting > GIVEUP then
                     TriggerServerEvent('kakuge:leave', M.id)
                     Match.stop('lost')
                     break

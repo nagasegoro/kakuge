@@ -67,15 +67,54 @@ RegisterNetEvent('kakuge:place', function(id, stage)
     SetTimeout(12000, function() if m.step == 'load' then close(m, 'failed') end end)
 end)
 
+local function settle(m, winner)
+    TriggerEvent('kakuge:result', m[1], m[2], winner, m.ranked)
+    if m.ranked then Record.finish(m[1], m[2], winner) end
+end
+
+-- 試合の途中で降参・切断した人は負け。相手が先に「負けた」と知らせていれば勝ち
+local function walkout(m, i)
+    if m.step == 'fight' then settle(m, m.said and m.said[2] == i and i or 3 - i) end
+end
+
+-- 合図が途絶えたら、設定に従って負けか記録なし(試合が終わったあとなら、その結果を残す)。2 人とも途絶えたときは、サーバー側の不調かもしれないので記録しない
+local function guard(m)
+    local limit = math.max(3, Config.LostSeconds) * 1000
+    while matches[m.id] == m do
+        Wait(1000)
+        if matches[m.id] ~= m then return end
+        local now, quiet, fresh = GetGameTimer(), {}, {}
+        for i = 1, 2 do
+            local said = m.said and m.said[1] == i
+            quiet[i] = not said and now - m.heard[i] > limit
+            fresh[i] = said or now - m.heard[i] < 3000
+        end
+        for i = 1, 2 do
+            if quiet[i] and fresh[3 - i] then
+                if Config.LostIsLoss or m.said then walkout(m, i) end
+                TriggerClientEvent('kakuge:stopped', m[i], m.id, 'lost')
+                return close(m, 'left', m[i])
+            end
+        end
+        if now - math.max(m.heard[1], m.heard[2]) > limit * 2 or m.said and now - m.saidAt > limit + 7000 then return close(m, 'lost') end
+    end
+end
+
 RegisterNetEvent('kakuge:loaded', function(id)
     local m, i = mine(source, id, 'load')
     if not m then return end
     m.loaded[i] = true
     if m.loaded[1] and m.loaded[2] then
-        m.step = 'fight'
+        m.step, m.heard = 'fight', { GetGameTimer(), GetGameTimer() }
         for k = 1, 2 do TriggerClientEvent('kakuge:go', m[k], m.id) end
         Shows.open(m[1], m.stage, { player = m[1] }, { player = m[2] })
+        CreateThread(function() guard(m) end)
     end
+end)
+
+RegisterNetEvent('kakuge:beat', function(id)
+    local m, i = mine(source, id, 'fight')
+    if m then m.heard[i] = GetGameTimer() end
 end)
 
 RegisterNetEvent('kakuge:input', function(id, from, list)
@@ -102,21 +141,11 @@ RegisterNetEvent('kakuge:sum', function(id, frame, sum)
     end
 end)
 
-local function settle(m, winner)
-    TriggerEvent('kakuge:result', m[1], m[2], winner, m.ranked)
-    if m.ranked then Record.finish(m[1], m[2], winner) end
-end
-
--- 試合の途中で降参・切断した人は負け。相手が先に「負けた」と知らせていれば勝ち
-local function walkout(m, i)
-    if m.step == 'fight' then settle(m, m.said and m.said[2] == i and i or 3 - i) end
-end
-
 RegisterNetEvent('kakuge:done', function(id, winner)
     local m, i = mine(source, id, 'fight')
     if not m then return end
     if not m.said then
-        m.said = { i, winner }
+        m.said, m.saidAt = { i, winner }, GetGameTimer()
     elseif m.said[1] ~= i then
         local w = m.said[2] == winner and winner or 0
         settle(m, w)
@@ -131,9 +160,10 @@ RegisterNetEvent('kakuge:leave', function(id, reason)
     close(m, 'left', source)
 end)
 
-AddEventHandler('playerDropped', function()
+AddEventHandler('playerDropped', function(reason)
     local m = matches[seats[source] or 0]
     if not m then return end
-    walkout(m, m[1] == source and 1 or 2)
+    local cut = tostring(reason):lower():find('timed out', 1, true)
+    if Config.LostIsLoss or m.said or not cut then walkout(m, m[1] == source and 1 or 2) end
     close(m, 'left', source)
 end)

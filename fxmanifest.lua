@@ -5,7 +5,7 @@ lua54 'yes'
 name 'kakuge'
 author 'N.GORO & Claude'
 description 'Kakuge - a 2D fighting game played with your own character. / 自分のキャラで戦う、横から見た 2D の格闘ゲーム。'
-version '0.1.0'
+version '0.1.1'
 license 'MIT'
 
 ui_page 'web/index.html'

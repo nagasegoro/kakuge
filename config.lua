@@ -6,6 +6,8 @@ Config.Locale = 'ja'              -- ja / en
 Config.Range = 3.5                -- 申し込める距離(m)。ox_target の項目に使う
 Config.CommandRange = 7.0            -- コマンドで挑める人の距離(m)
 Config.AcceptSeconds = 15         -- 返事を待つ時間
+Config.LostSeconds = 8            -- プレイヤーどうしの試合で、通信がこの秒数を超えて途絶えたら試合を終える(3 以上。短いほど、一時的な乱れでも終わる)
+Config.LostIsLoss = true          -- 上のとき、途絶えた人を負けにする。false = 記録なし(自分で抜けた人・降参した人は、どちらでも負け)
 Config.UseTarget = true           -- ox_target があれば、人を見たときの項目にも出す
 Config.Npc = true                 -- 街の NPC にも挑めるようにする
 Config.NpcLevel = 0               -- NPC の強さ。1 弱い・2 ふつう・3 強い・0 人によって違う

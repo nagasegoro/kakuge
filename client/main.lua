@@ -1,10 +1,14 @@
 -- 街で、目の前の人(プレイヤーか NPC)に対戦を申し込む
 local TEXT = {
-    ja = { fight = '挑戦する', nobody = '近くに、対戦できる人がいません', noplace = 'ここは狭いか、平らではありません。広い場所で試してください', sentRank = '%s にランク戦を申し込みました', sentFree = '%s に練習試合を申し込みました', askedRank = '%s からランク戦の申し込み', askedFree = '%s から練習試合の申し込み', askRank = 'ランク戦を申し込む', askFree = '練習試合を申し込む', far = 'その人には、ランク戦を申し込めません。練習試合はできます', free = '練習試合なので、ランクと戦績は変わりません', freeNote = 'ランクと戦績は変わりません', yes = '受ける', no = 'ことわる', declined = 'ことわられました', timeout = '返事がありませんでした', busy = '相手は、いま戦えません', left = '相手がいなくなりました', lost = '通信が切れました', npc = '街の挑戦者', record = '%d勝 %d敗 %d分', first = '初めての対戦', streak = '%d連勝中', win = '勝ち', lose = '負け', draw = '引き分け', moved = '%s %+d 点 → %s %d 点', up = 'ランクアップ! ', down = 'ランクダウン ', failed = '準備ができませんでした', learned = '必殺技「%s」を覚えました', full = '。スロットがいっぱいです。/%s で入れ替えられます', missed = '勝ち! 今回は、技を覚えられませんでした', uses = '使う技: ', arts = { cast = '飛び道具', upper = '跳び頭突き', flurry = '連続蹴り', counter = '当て身', tackle = '突進タックル', slam = 'つかみ投げ', ground = '地をはう衝撃波' } },
-    en = { fight = 'Challenge', nobody = 'Nobody to fight nearby', noplace = 'Too narrow or uneven here. Try an open, flat place', sentRank = 'Asked %s for a ranked match', sentFree = 'Asked %s for a practice match', askedRank = '%s asks for a ranked match', askedFree = '%s asks for a practice match', askRank = 'Ranked match', askFree = 'Practice match', far = 'Their rank is out of reach for a ranked match. You can still practice', free = 'Practice match: rank and record stay the same', freeNote = 'Rank and record stay the same', yes = 'Accept', no = 'Decline', declined = 'Declined', timeout = 'No answer', busy = 'They cannot fight right now', left = 'Your opponent left', lost = 'Connection lost', npc = 'Local brawler', record = '%dW %dL %dD', first = 'First match', streak = '%d win streak', win = 'Win', lose = 'Loss', draw = 'Draw', moved = '%s %+d pts -> %s %d pts', up = 'Rank up! ', down = 'Rank down ', failed = 'Could not get ready', learned = 'Learned: %s', full = '. Slots are full. Use /%s to swap', missed = 'Won! No new move learned this time', uses = 'Uses: ', arts = { cast = 'Energy shot', upper = 'Flying headbutt', flurry = 'Flurry kicks', counter = 'Counter', tackle = 'Rushing tackle', slam = 'Command throw', ground = 'Ground wave' } },
+    ja = { fight = '挑戦する', nobody = '近くに、対戦できる人がいません', pending = '申し込み中か、対戦の準備中です', noplace = 'ここは狭いか、平らではありません。広い場所で試してください', sentRank = '%s にランク戦を申し込みました', sentFree = '%s に練習試合を申し込みました', askedRank = '%s からランク戦の申し込み', askedFree = '%s から練習試合の申し込み', askRank = 'ランク戦を申し込む', askFree = '練習試合を申し込む', far = 'その人には、ランク戦を申し込めません。練習試合はできます', free = '練習試合なので、ランクと戦績は変わりません', freeNote = 'ランクと戦績は変わりません', yes = '受ける', no = 'ことわる', declined = 'ことわられました', timeout = '返事がありませんでした', busy = '相手は、いま戦えません', left = '相手がいなくなりました', lost = '通信が切れました', npc = '街の挑戦者', record = '%d勝 %d敗 %d分', first = '初めての対戦', streak = '%d連勝中', win = '勝ち', lose = '負け', draw = '引き分け', moved = '%s %+d 点 → %s %d 点', up = 'ランクアップ! ', down = 'ランクダウン ', failed = '準備ができませんでした', learned = '必殺技「%s」を覚えました', full = '。スロットがいっぱいです。/%s で入れ替えられます', missed = '勝ち! 今回は、技を覚えられませんでした', uses = '使う技: ', arts = { cast = '飛び道具', upper = '跳び頭突き', flurry = '連続蹴り', counter = '当て身', tackle = '突進タックル', slam = 'つかみ投げ', ground = '地をはう衝撃波' } },
+    en = { fight = 'Challenge', nobody = 'Nobody to fight nearby', pending = 'You already have a match being set up', noplace = 'Too narrow or uneven here. Try an open, flat place', sentRank = 'Asked %s for a ranked match', sentFree = 'Asked %s for a practice match', askedRank = '%s asks for a ranked match', askedFree = '%s asks for a practice match', askRank = 'Ranked match', askFree = 'Practice match', far = 'Their rank is out of reach for a ranked match. You can still practice', free = 'Practice match: rank and record stay the same', freeNote = 'Rank and record stay the same', yes = 'Accept', no = 'Decline', declined = 'Declined', timeout = 'No answer', busy = 'They cannot fight right now', left = 'Your opponent left', lost = 'Connection lost', npc = 'Local brawler', record = '%dW %dL %dD', first = 'First match', streak = '%d win streak', win = 'Win', lose = 'Loss', draw = 'Draw', moved = '%s %+d pts -> %s %d pts', up = 'Rank up! ', down = 'Rank down ', failed = 'Could not get ready', learned = 'Learned: %s', full = '. Slots are full. Use /%s to swap', missed = 'Won! No new move learned this time', uses = 'Uses: ', arts = { cast = 'Energy shot', upper = 'Flying headbutt', flurry = 'Flurry kicks', counter = 'Counter', tackle = 'Rushing tackle', slam = 'Command throw', ground = 'Ground wave' } },
 }
 local T = TEXT[Config.Locale] or TEXT.en
-local ask, busy
+local ask, busy, answer, waiting
+local pendingUntil = 0 -- 申し込みの返事待ちと、対戦の準備中は、ほかの試合を始めない
+
+local function hold(ms) pendingUntil = ms and GetGameTimer() + ms or 0 end
+local function pending() return waiting ~= nil or GetGameTimer() < pendingUntil end
 
 local function say(text) SendNUIMessage({ type = 'notice', text = text }) end
 Info.say, Info.arts = say, T.arts
@@ -107,13 +111,16 @@ end
 
 local function challenge(ped, ranked)
     if busy or Match.active() then return end
+    if pending() then return say(T.pending) end
     local me = PlayerPedId()
     if not fit(me) then return end
     if not ped or not challengeable(ped) then return say(T.nobody) end
     busy = true
     if IsPedAPlayer(ped) then
+        hold(3000)
         TriggerServerEvent('kakuge:challenge', player(ped), ranked == true)
     else
+        answer(false)
         fightNpc(ped)
     end
     busy = false
@@ -161,15 +168,16 @@ end, false)
 RegisterKeyMapping(Config.ChallengeCommand, 'Kakuge: ' .. T.fight, 'keyboard', '')
 
 -- 申し込まれた側。Y = 受ける・N = ことわる(コマンドでも返せる)
-local function answer(yes)
+function answer(yes)
     if not ask then return end
+    if yes then hold(10000) end
     TriggerServerEvent('kakuge:answer', ask.id, yes)
     ask = nil
     SendNUIMessage({ type = 'ask' })
 end
 
 RegisterNetEvent('kakuge:asked', function(id, name, from, ranked)
-    if Match.active() or not fit(PlayerPedId()) then return TriggerServerEvent('kakuge:answer', id, false) end
+    if busy or Match.active() or not fit(PlayerPedId()) then return TriggerServerEvent('kakuge:answer', id, false) end
     ask = { id = id, untilTime = GetGameTimer() + Config.AcceptSeconds * 1000 }
     local mine = ask
     SendNUIMessage({ type = 'ask', text = (ranked and T.askedRank or T.askedFree):format(name), card = card(GetPlayerFromServerId(from)), yes = T.yes, no = T.no, seconds = Config.AcceptSeconds })
@@ -187,6 +195,7 @@ RegisterCommand(Config.Command .. 'yes', function() answer(true) end, false)
 RegisterCommand(Config.Command .. 'no', function() answer(false) end, false)
 
 RegisterNetEvent('kakuge:notice', function(key, name)
+    if key == 'sentRank' or key == 'sentFree' then hold((Config.AcceptSeconds + 3) * 1000) elseif key ~= 'missed' then hold() end
     if T[key] then say(name and T[key]:format(name) or T[key]) end
 end)
 
@@ -200,22 +209,25 @@ end)
 
 -- 受けてもらえたら、申し込んだ側が場所を決める
 RegisterNetEvent('kakuge:stage', function(id, foe)
+    hold()
+    if busy or Match.active() then return TriggerServerEvent('kakuge:leave', id) end
     local ped = GetPlayerPed(GetPlayerFromServerId(foe))
     local stage = ped ~= 0 and fit(PlayerPedId()) and Stage.find(GetEntityCoords(PlayerPedId()), GetEntityCoords(ped)) or nil
-    if not stage then say(T.noplace) end
+    if stage then hold(20000) else say(T.noplace) end
     TriggerServerEvent('kakuge:place', id, stage)
 end)
 
-local clone, waiting
+local clone
 local function dropClone()
     if clone and DoesEntityExist(clone) then DeleteEntity(clone) end
     clone, waiting = nil, nil
+    hold()
 end
 
 RegisterNetEvent('kakuge:ready', function(id, data)
     local player = GetPlayerFromServerId(data.foe)
     local ped = player ~= -1 and GetPlayerPed(player) or 0
-    if ped == 0 or not Match.loadAnims() then return TriggerServerEvent('kakuge:leave', id) end
+    if ped == 0 or busy or Match.active() or not Match.loadAnims() then return TriggerServerEvent('kakuge:leave', id) end
     dropClone()
     clone = ClonePed(ped, false, false, true)
     SetEntityVisible(clone, true, false)
@@ -245,6 +257,7 @@ RegisterNetEvent('kakuge:input', function(id, from, list)
 end)
 
 RegisterNetEvent('kakuge:stopped', function(id, key)
+    hold()
     if waiting and waiting.id == id then
         Match.stop('stopped')
         dropClone()
