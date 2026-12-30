@@ -46,10 +46,6 @@ const Sound = (() => {
       thump(1.1, 105, 38, .09, .32); noise(2.2, .2, 'lowpass', 300, 90); noise(.3, .22, 'bandpass', 1100, 500, .6, .03); thump(.5, 90, 42, .06, .16, .13)
     } else if (kind === 'ko') {
       thump(1.3, 190, 30, .22, 1.1); noise(2.6, .4, 'lowpass', 700, 80); noise(.8, .06, 'bandpass', 1500, 500, .8); thump(.6, 95, 28, .3, .9, .09)
-    } else if (kind === 'crash') {
-      thump(1.3, 150, 34, .14, .55); noise(2.6, .3, 'lowpass', 900, 110); noise(1, .22, 'bandpass', 2300, 700, .7)
-      for (const [f, v] of [[213, .3], [347, .24], [561, .18], [907, .1]]) thump(v, f, f * .93, .3, .32, .004, 'square')
-      for (let i = 0; i < 7; i++) noise(.16, .05, 'bandpass', 3200 + Math.random() * 3000, 3000, 7, .1 + Math.random() * .4)
     } else if (kind === 'swing') noise(.4, .11, 'bandpass', 380, 900, 1.1, 0, .05)
     else if (kind === 'swingbig') noise(.55, .17, 'bandpass', 240, 640, 1, 0, .08)
     else if (kind === 'wavehit') { thump(1.25, 160, 34, .14, .6); noise(2.5, .3, 'lowpass', 640, 100); noise(.7, .06, 'bandpass', 1300, 500, .8); noise(.45, .34, 'bandpass', 900, 260, 1, .03, .02) }

@@ -1,0 +1,2 @@
+GitHub の画面で、次のファイルを、削除してください(Delete file):
+client/hazard.lua

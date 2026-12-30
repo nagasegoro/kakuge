@@ -1,5 +1,5 @@
 -- 格闘の計算。ゲームの命令は使わない。同じ入力なら、どのパソコンでも同じ結果になる(通信対戦はこれを利用する)
--- x = 横の位置(右が +)・y = 高さ(m)。入力は足し算の数: 1 左・2 右・4 上・8 下・16 弱P・32 強P・64 弱K・128 強K(256〜2048 は、車や人との接触)
+-- x = 横の位置(右が +)・y = 高さ(m)。入力は足し算の数: 1 左・2 右・4 上・8 下・16 弱P・32 強P・64 弱K・128 強K
 Engine = {}
 
 local FPS = 60
@@ -14,7 +14,6 @@ local ATTACKS = { 16, 32, 64, 128 }
 local MOTION, DOUBLE, SPECIAL_BUFFER = 20, 16, 12
 local LAY, WAKE = 30, 28
 local LIFT = 1.30 -- つかみ投げで持ち上げる高さ
-local CRASH = { { 120, 0.040, 0.100 }, { 200, 0.055, 0.125 }, { 320, 0.070, 0.145 } } -- 体力・横・上
 Engine.LIFE, Engine.WALL, Engine.WINS, Engine.START = LIFE, WALL, WINS, START
 
 local ALL = 0
@@ -378,31 +377,6 @@ local function blocks(f, m)
     return true
 end
 
--- 車や通行人に当たった。bits の意味は client/hazard.lua
-local function outside(w, f, foe, bits)
-    f.safe = math.max(0, (f.safe or 0) - 1)
-    if bits & 256 == 0 or f.safe > 0 then return end
-    local s = f.state
-    if s == 'blown' or s == 'thrown' or s == 'throw' or s == 'riposte' or s == 'caught' or s == 'slamming' or s == 'lifted' then return end
-    local side, level = bits & 512 ~= 0 and 1 or -1, bits >> 10 & 3
-    if level == 0 then
-        if airborne(f) or s == 'down' or s == 'wake' then return end
-        f.life = math.max(1, f.life - 15)
-        f.low, f.stun, f.push, f.bend = crouching(f) or false, 20, side * 0.10, false
-        set(f, 'hit')
-        f.safe = 50
-        emit(w, 'hit', { x = f.x, y = 1.1, side = side, target = f.id })
-        return
-    end
-    local c = CRASH[level]
-    f.life, f.combo, f.taken = math.max(0, f.life - c[1]), 0, 0
-    f.vx, f.vy, f.y, f.face = side * c[2], c[3], math.max(f.y, 0.01), -side
-    set(f, 'blown')
-    f.safe = 110
-    w.stop = 9
-    emit(w, 'crash', { x = f.x, y = 0.9, level = level, side = side, target = f.id })
-end
-
 local function overlap(f, foe, m)
     local half, y0, y1 = body(foe)
     local a, b = f.x + f.face * m.box[1], f.x + f.face * m.box[2]
@@ -614,17 +588,12 @@ function Engine.step(w, in1, in2)
         -- 決着の瞬間は、ゆっくり見せる
         if w.pt < 50 and w.pt % 2 == 0 then return end
     end
-    local out1, out2 = in1, in2
     in1, in2 = in1 & 255, in2 & 255
     readInput(a, in1)
     readInput(b, in2)
     if w.stop > 0 then
         w.stop = w.stop - 1
         return
-    end
-    if w.phase == 'fight' then
-        outside(w, a, b, out1)
-        outside(w, b, a, out2)
     end
     local ax, bx = a.x, b.x
     control(w, a, b, in1)
@@ -701,6 +670,19 @@ function Engine.copy(w)
             out.shots[i] = {}
             for k, v in pairs(w.shots[i]) do out.shots[i][k] = v end
         end
+    end
+    return out
+end
+
+-- 左右を入れ替えた写し。申し込まれた人の画面でも、本人を左に映すため(見せるだけ。計算には使わない)
+function Engine.mirror(w)
+    local out = Engine.copy(w)
+    out[1], out[2] = out[2], out[1]
+    out.shots[1], out.shots[2] = out.shots[2], out.shots[1]
+    for i = 1, 2 do
+        local f, s = out[i], out.shots[i]
+        f.x, f.face = -f.x, -f.face
+        if s then s.x, s.dir = -s.x, -s.dir end
     end
     return out
 end

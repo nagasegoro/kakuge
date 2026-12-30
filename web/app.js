@@ -164,7 +164,7 @@ const comboTimer = []
 const EFFECT = {
   hit: e => [e.wave === 'ground' ? 'groundhit' : e.wave ? 'wavehit' : e.strong ? 'strong' : 'weak', e.wave ? 'wavehit' : e.strong ? 'strong' : 'weak'],
   block: e => [e.strong || e.wave ? 'bigguard' : 'guard', 'block'], crush: () => ['bigguard', 'strong'], reversal: () => ['bigguard', 'block'], quake: () => ['dust', 'fall'], fall: () => ['dust', 'fall'],
-  swing: e => [0, e.strong ? 'swingbig' : 'swing'], wave: () => [0, 'wave'], upper: () => [0, 'wave'], clash: () => ['clash', 'strong'], crash: () => ['crash', 'crash'], ko: () => [0, 'ko'],
+  swing: e => [0, e.strong ? 'swingbig' : 'swing'], wave: () => [0, 'wave'], upper: () => [0, 'wave'], clash: () => ['clash', 'strong'], ko: () => [0, 'ko'],
 }
 function effect(e, loud) {
   if (!EFFECT[e.kind]) return
@@ -187,7 +187,6 @@ function event(e) {
   } else if (e.kind === 'block') { if (e.tech) tag(e.target === 1 ? 2 : 1, 'THROW BREAK') }
   else if (e.kind === 'crush') tag(e.target === 1 ? 2 : 1, 'GUARD BREAK')
   else if (e.kind === 'reversal') tag(e.target === 1 ? 2 : 1, 'REVERSAL')
-  else if (e.kind === 'crash') { jolt(e.target, true); say('CRASH!') }
   else if (e.kind === 'round') { say(`ROUND ${e.round}`); guide.classList.toggle('off', e.round > 1); if (e.round > 1) sides.forEach(s => $('.lost', s).style.width = '100%') }
   else if (e.kind === 'fight') { say('FIGHT!'); sound('bell'); setTimeout(() => guide.classList.add('off'), 10000) }
   else if (e.kind === 'ko') { say('K.O.'); verdict(e.winner === 0 ? 'DOUBLE K.O.' : e.perfect && e.me !== 0 ? 'PERFECT' : result(e, 'YOU WIN', 'YOU LOSE')) }
@@ -197,7 +196,7 @@ function event(e) {
     if (e.target === e.me) sound('swing')
   } else if (e.kind === 'finish') say((e.winner === 0 ? 'DRAW GAME' : result(e, 'VICTORY', 'DEFEAT')), true)
 }
-let noticeTimer, warnTimer
+let noticeTimer
 addEventListener('message', ({ data: d }) => {
   if (d.type === 'open') {
     T = TEXTS[d.lang] || TEXTS.ja; $('#wait').textContent = T.wait; inputs = d.inputs || inputs; keys.hidden = true; playing = true; life = d.life; known = d.arts ?? 127; watching = d.me === 0; fx.resize(d.effect || 1); held.clear(); sent = 0; old = {}
@@ -209,7 +208,7 @@ addEventListener('message', ({ data: d }) => {
       $('.lost', s).style.width = '100%'
     })
     guide.classList.remove('off'); drawGuide()
-  } else if (d.type === 'close') { playing = false; game.hidden = true; $('#warn').hidden = true; fx.clear() }
+  } else if (d.type === 'close') { playing = false; game.hidden = true; fx.clear() }
   else if (d.type === 'hud') {
     fx.shots(d.shots, d.far);
     [[d.l1, d.w1, d.e1, d.g1], [d.l2, d.w2, d.e2, d.g2]].forEach(([l, w, e, g], i) => {
@@ -231,12 +230,7 @@ addEventListener('message', ({ data: d }) => {
   else if (d.type === 'keys') { if (d.words) openKeys(d); else keys.hidden = true }
   else if (d.type === 'binds') post('binds', Object.fromEntries(Object.keys(binds).map(a => [a, label(binds[a])])))
   else if (d.type === 'crowd') { if (!playing) { d.events.forEach?.(e => effect(e, e.loud)); fx.shots(d.shots, 5) } }
-  else if (d.type === 'warn') {
-    const n = $('#warn')
-    n.style.left = d.x * 100 + '%'; n.hidden = false
-    clearTimeout(warnTimer)
-    warnTimer = setTimeout(() => n.hidden = true, 1300)
-  } else if (d.type === 'waiting') $('#wait').hidden = !d.on
+  else if (d.type === 'waiting') $('#wait').hidden = !d.on
   else if (d.type === 'ask') {
     const a = $('#ask')
     a.hidden = !d.text

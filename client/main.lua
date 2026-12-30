@@ -231,17 +231,17 @@ RegisterNetEvent('kakuge:ready', function(id, data)
     dropClone()
     clone = ClonePed(ped, false, false, true)
     SetEntityVisible(clone, true, false)
-    placeNear(clone, Stage.point(data.stage, data.me == 1 and Engine.START or -Engine.START, 0))
+    placeNear(clone, Stage.point(data.stage, Engine.START, 0))
     FreezeEntityPosition(clone, true)
     local mine, theirs = card(PlayerId()), card(player)
-    waiting = { id = id, data = data, hide = ped, early = {}, cards = mine and theirs and (data.me == 1 and { mine, theirs } or { theirs, mine }) or nil }
+    waiting = { id = id, data = data, hide = ped, early = {}, cards = mine and theirs and { mine, theirs } or nil }
     TriggerServerEvent('kakuge:loaded', id)
 end)
 
 RegisterNetEvent('kakuge:go', function(id)
     local p = waiting
     if not p or p.id ~= id then return end
-    Match.start({ id = id, stage = p.data.stage, me = p.data.me, foe = clone, hide = p.hide, names = p.data.names, arts = p.data.arts, cards = p.cards, delay = p.data.delay, seed = p.data.seed, done = function(winner, reason)
+    Match.start({ id = id, stage = p.data.stage, me = p.data.me, foe = clone, hide = p.hide, names = { p.data.names[p.data.me], p.data.names[3 - p.data.me] }, arts = p.data.arts, cards = p.cards, delay = p.data.delay, seed = p.data.seed, done = function(winner, reason)
         dropClone()
         if reason == 'lost' then say(T.lost) end
         if reason == 'end' and not p.data.ranked then say(T.free) end

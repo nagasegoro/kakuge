@@ -170,6 +170,14 @@ function Sync.report(s)
     return ('frames %d / input delay %d / rollbacks %d (longest %d) / waited %d ms (longest %d, before the first round %d) / fps %d (slow frames %d)'):format(s.sure.frame, s.delay - 1, s.backs, s.deepest, s.wait, s.longest, s.early, s.draws * 1000 // math.max(1, s.time), s.slow)
 end
 
+-- 画面に出す位置の差。again は 1 度だけ渡す。flip = 左右を入れ替える
+function Sync.fixes(s, flip)
+    local a, b, again = s.fix[1], s.fix[2], s.fix.again
+    s.fix.again = false
+    if flip then return { { -b[1], b[2] }, { -a[1], a[2] }, again = again } end
+    return { a, b, again = again }
+end
+
 function Sync.fade(s, dt)
     local k = math.exp(-dt * 18.0)
     for i = 1, 2 do s.fix[i][1], s.fix[i][2] = s.fix[i][1] * k, s.fix[i][2] * k end

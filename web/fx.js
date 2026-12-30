@@ -94,7 +94,6 @@ function makeFx(cv, keep) {
   const KIND = {
     weak: { n: 1, len: .32, r: .32, sparks: 12, speed: 3.6, tint: FIRE, solid: .75 },
     strong: { n: 1, len: .44, r: .50, sparks: 34, speed: 6, tint: FIRE, solid: .8 },
-    crash: { n: 1, len: .62, r: .70, sparks: 54, speed: 7.5, tint: FIRE, solid: .85 },
     wavehit: { n: 1, len: .58, r: .62, sparks: 46, speed: 6.6, tint: WAVE, solid: .75 },
     groundhit: { n: 1, len: .50, r: .50, sparks: 40, speed: 5.5, tint: FIRE, solid: .75 },
     clash: { n: 1, len: .52, r: .56, sparks: 40, speed: 6, tint: WAVE, solid: .75, both: true },

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.4] - 2026-12-31
+- You are always on the left of your own screen, with your name and gauges on the left. Before, the challenged player was on the right. / 自分の画面では、いつも自分が左(名前とゲージも左)。前は、申し込まれた人が右だった。
+- Traffic and passers-by no longer affect a match, so nobody can use a car to disturb it. Vehicles and people that enter the fighting space are hidden on the fighters' screens. `Hazards` and `CarelessDrivers` were removed from `config.lua`. / 車と通行人の影響をなくした(車での嫌がらせを防ぐため)。戦う場所に入った車と人は、戦っている人の画面では見えない。`config.lua` の `Hazards` と `CarelessDrivers` は廃止。
+
 ## [0.1.3] - 2026-12-31
 - In player matches, a move that arrives late is shown from its start, slightly sped up, instead of jumping into the middle. / プレイヤーどうしの試合で、遅れて届いた技を、途中からではなく、出だしから少し早回しで見せる。
 

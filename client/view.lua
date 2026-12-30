@@ -142,7 +142,6 @@ function View.draw(w, dt, fix)
             end
         end
     end
-    if fix then fix.again = false end
     local a, b = w and w[1].x or -Engine.START, w and w[2].x or Engine.START
     local _, _, _, aspect = 0, 0, 0, GetAspectRatio(false)
     local wide = math.abs(b - a) + 2.3

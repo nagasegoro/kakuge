@@ -122,7 +122,7 @@ RegisterNetEvent('kakuge:input', function(id, from, list, at, lead)
     local m, i = mine(source, id, 'fight')
     if not m or math.type(from) ~= 'integer' or math.type(at) ~= 'integer' or type(lead) ~= 'number' or not (math.abs(lead) < 10000) or type(list) ~= 'table' or #list > 40 then return end
     for _, v in ipairs(list) do
-        if math.type(v) ~= 'integer' or v < 0 or v > 4095 then return end
+        if math.type(v) ~= 'integer' or v < 0 or v > 255 then return end
     end
     TriggerClientEvent('kakuge:input', m[3 - i], m.id, from, list, at, lead)
 end)

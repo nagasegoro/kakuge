@@ -2,7 +2,7 @@
 
 A **2D fighting game played with your own character**, for FiveM. Challenge a player or a street NPC and the camera moves to the side: two fighters, best of three rounds, right where you stand. Special moves are learned by beating NPCs who use them.
 
-> **Status: early version (v0.1.3).** The author tested it in the game against NPCs, and with two players on two PCs. Checked by calculation only: what a third player sees, records and ranks. Not tested: gamepads, servers with many players.
+> **Status: early version (v0.1.4).** The author tested it in the game against NPCs, and with two players on two PCs. Checked by calculation only: what a third player sees, records and ranks. Not tested: gamepads, servers with many players.
 
 It needs OneSync. `ox_lib` is needed for the `/fight` screen, `ox_target` (optional) adds "Challenge" when you look at someone. No framework and no database: records are kept in the resource's own storage on the server.
 
@@ -51,7 +51,6 @@ For the two that use "back", let go of down before pressing the button.
 | `LearnArts`, `StartArts`, `MaxArts` | Learn moves from NPCs (`false` = everyone knows all); moves known from the start (sum of 1 shot, 2 headbutt, 4 flurry, 8 counter, 16 tackle, 32 command throw, 64 ground wave); number of slots |
 | `ArtInputs` | Input of each special move: two to four of `down` `forward` `back`, then `punch`, `kick` or `throw`. The same for everyone on the server |
 | `NpcArts`, `LearnChance` | Number of moves / chance to learn, for NPCs with 1, 2 and 3 stars |
-| `Hazards`, `CarelessDrivers` | Traffic and passers-by affect the match; share of drivers who do not swerve |
 | `Crowd`, `CrowdRange` | Show matches to people nearby; how far (m) |
 | `InputDelay` | Frames (about 0.017 s each) by which your keys are held back in player matches. Lower = quicker response, higher = the opponent jumps less. Raised automatically on slow connections |
 | `LostSeconds`, `LostIsLoss` | Seconds without a signal before a player match ends, and whether the player who lost the connection loses (`false` = no result). Quitting is always a loss |

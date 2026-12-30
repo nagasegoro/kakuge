@@ -99,7 +99,7 @@ RegisterNetEvent('kakuge:tape', function(from, list)
     local s = shows[source]
     if not s or math.type(from) ~= 'integer' or type(list) ~= 'table' or #list > 240 or #list % 2 == 1 then return end
     for _, v in ipairs(list) do
-        if math.type(v) ~= 'integer' or v < 0 or v > 4095 then return end
+        if math.type(v) ~= 'integer' or v < 0 or v > 255 then return end
     end
     for src, state in pairs(s.viewers) do
         if state == true then TriggerClientEvent('kakuge:tape', src, s.id, from, list) end

@@ -7,6 +7,16 @@ local keys, pad = 0, 0
 
 local function ui(data) SendNUIMessage(data) end
 
+-- M.flip = 画面の左右が、計算の左右と逆(申し込まれた人)
+local function swap(i) return M.flip and (i == 1 or i == 2) and 3 - i or i end
+
+local function look(w) return M.flip and Engine.mirror(w) or w end
+
+local function myInput()
+    local bits = keys | pad
+    return M.flip and bits & ~3 | (bits & 1) << 1 | (bits & 2) >> 1 or bits
+end
+
 function Match.active() return M ~= nil end
 
 RegisterNUICallback('keys', function(d, cb)
@@ -53,9 +63,9 @@ end
 
 local function report(events)
     for _, e in ipairs(events) do
-        local msg = { type = 'event', kind = e.kind, strong = e.strong, side = e.side, combo = e.combo, target = e.target, winner = e.winner, perfect = e.perfect, level = e.level, wave = e.wave, counter = e.counter, tech = e.tech, round = e.round, me = M.watch and 0 or M.me }
+        local msg = { type = 'event', kind = e.kind, strong = e.strong, side = e.side and M.flip and -e.side or e.side, combo = e.combo, target = swap(e.target), winner = swap(e.winner), perfect = e.perfect, wave = e.wave, counter = e.counter, tech = e.tech, round = e.round, me = M.watch and 0 or swap(M.me) }
         if e.x then
-            msg.x, msg.y = View.screen(e.x, e.y or 0.1)
+            msg.x, msg.y = View.screen(M.flip and -e.x or e.x, e.y or 0.1)
             msg.far, msg.up = View.camera(), e.y or 0.1
         end
         ui(msg)
@@ -68,10 +78,6 @@ local function report(events)
         elseif e.kind == 'fall' or e.kind == 'quake' then View.shake(0.7)
         elseif e.kind == 'reversal' then View.punch(1.0)
         elseif e.kind == 'wave' or e.kind == 'upper' then View.shake(0.45)
-        elseif e.kind == 'crash' then
-            View.shake(1.8)
-            View.punch(1.2)
-            if DevLog then DevLog(('車に当たった 人=%d 強さ=%d'):format(e.target, e.level)) end
         end
     end
 end
@@ -120,7 +126,7 @@ local function tick()
     if M.watch then
         for i = 1, 2 do if M.watch.full[i] then w[i].energy = Energy.max end end
     end
-    local a, b = (M.rival and Cpu.think(M.rival, w, 1) or keys | pad) | Hazard.bits(1), Cpu.think(M.cpu, w, 2) | Hazard.bits(2)
+    local a, b = M.rival and Cpu.think(M.rival, w, 1) or keys | pad, Cpu.think(M.cpu, w, 2)
     Engine.step(w, a, b)
     Film.add(a, b)
     report(w.events)
@@ -132,7 +138,7 @@ end
 local function sendInput(now)
     local s = M.sync
     if not s then return end
-    M.fresh = Sync.write(s, keys | pad | Hazard.bits(M.me)) or M.fresh
+    M.fresh = Sync.write(s, myInput()) or M.fresh
     if #s.out == 0 or M.room < 1 or not M.fresh and now - M.sentAt < 33 then return end
     local from, list = Sync.take(s)
     TriggerServerEvent('kakuge:input', M.id, from, list, s.world.frame, s.lead)
@@ -168,7 +174,7 @@ function Match.start(opts)
     keys = 0
     Crowd.clear()
     Film.reset()
-    M.sure = M.world
+    M.sure, M.flip = M.world, opts.me == 2
     if M.id then
         M.sync = Sync.new(M.sure, M.me, opts.delay, { swings = Match.swings, sure = function(w, a, b)
             Film.add(a, b)
@@ -178,12 +184,12 @@ function Match.start(opts)
     end
     View.prepare(ped)
     View.prepare(opts.foe)
-    if opts.me == 1 then View.open(opts.stage, ped, opts.foe) else View.open(opts.stage, opts.foe, ped) end
+    View.open(opts.stage, ped, opts.foe)
     local skip = { [ped] = true, [opts.foe] = true }
     if opts.hide then skip[opts.hide] = true end
-    Hazard.open(opts.stage, skip)
+    Ring.open(opts.stage, skip)
     SetNuiFocus(true, false)
-    ui({ type = 'open', lang = Config.Locale == 'ja' and 'ja' or 'en', inputs = Info.inputs(), arts = opts.arts and opts.arts[opts.me] or 127, names = opts.names, cards = opts.cards, effect = Config.EffectSize, me = watch and 0 or opts.me, wins = Engine.WINS, life = Engine.LIFE })
+    ui({ type = 'open', lang = Config.Locale == 'ja' and 'ja' or 'en', inputs = Info.inputs(), arts = opts.arts and opts.arts[opts.me] or 127, names = opts.names, cards = opts.cards, effect = Config.EffectSize, me = watch and 0 or 1, wins = Engine.WINS, life = Engine.LIFE })
     CreateThread(function()
         local last, acc, waiting = GetGameTimer(), 0.0, nil
         while M == this do
@@ -204,7 +210,7 @@ function Match.start(opts)
             end
             M.room = math.min(5, M.room + dt * 0.04)
             settle()
-            Hazard.update(M.world)
+            Ring.update()
             acc = math.min(acc + dt * (M.sync and Sync.rate(M.sync) or 1.0), 200.0)
             sendInput(now)
             local stuck = false
@@ -217,7 +223,7 @@ function Match.start(opts)
                 acc = acc - STEP
                 sendInput(now)
             end
-            local w = M.world
+            local w = look(M.world)
             if M.sync then Sync.count(M.sync, dt, stuck) end
             if stuck then
                 waiting = waiting or now
@@ -233,7 +239,7 @@ function Match.start(opts)
             end
             Film.send(M.sure)
             if M.sync then Sync.fade(M.sync, dt / 1000) end
-            View.draw(w, dt / 1000, M.sync and M.sync.fix)
+            View.draw(w, dt / 1000, M.sync and Sync.fixes(M.sync, M.flip))
             hud(w)
             if M.sure.phase == 'end' and not M.endAt then M.endAt = now + 900 end
             if M.endAt and now > M.endAt then
@@ -251,7 +257,7 @@ function Match.stop(reason)
     keys = 0
     SetNuiFocus(false, false)
     ui({ type = 'close' })
-    Hazard.close()
+    Ring.close()
     View.close()
     -- 本人は、いま見えている所にそのまま立つ
     View.release(m.ped)
@@ -268,7 +274,7 @@ end
 
 function Match.debug()
     if not M then return end
-    local w, out = M.world, {}
+    local w, out = look(M.world), {}
     for i = 1, 2 do
         local f, ped = w[i], View.shown(i)
         local name, t = Engine.pose(f)
@@ -277,7 +283,7 @@ function Match.debug()
         local foot, head = GetPedBoneCoords(ped, 14201, 0.0, 0.0, 0.0), GetPedBoneCoords(ped, 31086, 0.0, 0.0, 0.0)
         out[i] = ('%s/%s t=%.2f 再生=%s 時=%.2f x=%.2f 体力=%d ずれ=%.2f 足=%.2f 頭=%.2f'):format(f.state, name, t, tostring(IsEntityPlayingAnim(ped, ClipDict, name, 3)), GetEntityAnimCurrentTime(ped, ClipDict, name), f.x, f.life, #(c - want) - 1.0, foot.z - want.z, head.z - want.z)
     end
-    return ('%s %d fps=%.0f 部屋=%.1f %s | %s | %s'):format(w.phase, w.frame, 1.0 / math.max(0.001, GetFrameTime()), M.stage.room, Hazard.info(), out[1], out[2])
+    return ('%s %d fps=%.0f 部屋=%.1f | %s | %s'):format(w.phase, w.frame, 1.0 / math.max(0.001, GetFrameTime()), M.stage.room, out[1], out[2])
 end
 
 exports('IsFighting', Match.active)

@@ -39,9 +39,6 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: transparen
 @keyframes slam { 0% { opacity: 0; transform: scale(2.6); } 18% { opacity: 1; transform: scale(1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.06); } }
 #call.hold { animation-name: stay; }
 @keyframes stay { 0% { opacity: 0; transform: scale(2.6); } 40%, 100% { opacity: 1; transform: scale(1); } }
-#warn { position: absolute; z-index: 3; top: 58vh; transform: translateX(-50%); width: 11vh; height: 11vh; border-radius: 50%; background: #d8141c; border: .5vh solid #fff; text-align: center; font-size: 6.4vh; line-height: 6.6vh; animation: pickup .25s ease-out; }
-@keyframes pickup { from { opacity: 0; transform: translate(-50%, 3vh); } }
-#warn small { display: block; font-size: 2.4vh; line-height: 2vh; }
 #wait { position: absolute; z-index: 4; bottom: 20vh; width: 100%; text-align: center; font-size: 2.6vh; text-shadow: 0 0 .8vh #000; }
 #guide { position: absolute; z-index: 2; bottom: 3.5vh; width: 100%; display: flex; justify-content: center; flex-wrap: wrap; gap: 2.4vh; font: 600 1.9vh "Yu Gothic UI", "Meiryo", sans-serif; text-shadow: 0 0 .5vh #000, 0 0 .5vh #000; transition: opacity .8s; }
 #guide.off { opacity: 0; }
