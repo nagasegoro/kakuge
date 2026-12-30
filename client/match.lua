@@ -1,4 +1,4 @@
--- 1 試合の進行。60 分の 1 秒ごとに計算を進める。通信対戦では、両方の入力がそろったコマだけ進む
+-- 1 試合の進行。60 分の 1 秒ごとに計算を進める。通信対戦の同期は client/sync.lua
 Match = {}
 local STEP = 1000 / 60
 local GIVEUP = (math.max(3, Config.LostSeconds) + 5) * 1000 -- サーバーが先に「途絶えた人の負け」を決められるよう、それより長く待つ
@@ -17,7 +17,7 @@ end)
 RegisterNUICallback('quit', function(_, cb)
     cb('ok')
     if M then
-        if M.id and M.world.phase == 'end' then TriggerServerEvent('kakuge:done', M.id, M.world.winner)
+        if M.id and M.sure.phase == 'end' then TriggerServerEvent('kakuge:done', M.id, M.sure.winner)
         elseif M.id then TriggerServerEvent('kakuge:leave', M.id, 'quit') end
         Match.stop(M.id and 'left' or nil)
     end
@@ -45,14 +45,14 @@ function Match.swings(w, seen)
     for i = 1, 2 do
         local f = w[i]
         local m = (f.state == 'attack' or f.state == 'airattack') and Moves[f.move]
-        if m and f.t == math.max(1, m.startup - 4) and seen[i] ~= f.t then out[#out + 1] = not m.weak end
+        if m and f.t == math.max(1, m.startup - 4) and seen[i] ~= f.t then out[#out + 1] = { kind = 'swing', strong = not m.weak, target = i } end
         seen[i] = m and f.t or nil
     end
     return out
 end
 
-local function report(w)
-    for _, e in ipairs(w.events) do
+local function report(events)
+    for _, e in ipairs(events) do
         local msg = { type = 'event', kind = e.kind, strong = e.strong, side = e.side, combo = e.combo, target = e.target, winner = e.winner, perfect = e.perfect, level = e.level, wave = e.wave, counter = e.counter, tech = e.tech, round = e.round, me = M.watch and 0 or M.me }
         if e.x then
             msg.x, msg.y = View.screen(e.x, e.y or 0.1)
@@ -74,7 +74,6 @@ local function report(w)
             if DevLog then DevLog(('車に当たった 人=%d 強さ=%d'):format(e.target, e.level)) end
         end
     end
-    for _, strong in ipairs(Match.swings(w, M.swing)) do ui({ type = 'event', kind = 'swing', strong = strong }) end
 end
 
 -- 飛び道具と、手足や頭の火花。screen(x, y)・hand(i, face, x, part) が画面の位置を返す
@@ -110,51 +109,45 @@ local function hud(w)
     ui({ far = (View.camera()), shots = shots, type = 'hud', l1 = w[1].life, l2 = w[2].life, e1 = w[1].energy / Energy.cost, e2 = w[2].energy / Energy.cost, g1 = w[1].shield / Shield.max, g2 = w[2].shield / Shield.max, w1 = w[1].wins, w2 = w[2].wins, time = math.ceil(w.timer / 60) })
 end
 
-local function tick(w)
-    local f = w.frame + 1
-    if M.id then
-        local a, b = M.mine[f], M.theirs[f]
-        if a == nil or b == nil then return false end
-        M.mine[f], M.theirs[f] = nil, nil
-        if M.me ~= 1 then a, b = b, a end
-        Engine.step(w, a, b)
-        Film.add(a, b)
-        if w.frame % 120 == 0 then TriggerServerEvent('kakuge:sum', M.id, w.frame, Engine.sum(w)) end
-    else
-        if M.watch then
-            for i = 1, 2 do if M.watch.full[i] then w[i].energy = Energy.max end end
-        end
-        local a, b = (M.rival and Cpu.think(M.rival, w, 1) or keys | pad) | Hazard.bits(1), Cpu.think(M.cpu, w, 2) | Hazard.bits(2)
-        Engine.step(w, a, b)
-        Film.add(a, b)
+local function tick()
+    if M.sync then
+        local events = Sync.step(M.sync)
+        if not events then return false end
+        report(events)
+        return true
     end
-    report(w)
+    local w = M.world
+    if M.watch then
+        for i = 1, 2 do if M.watch.full[i] then w[i].energy = Energy.max end end
+    end
+    local a, b = (M.rival and Cpu.think(M.rival, w, 1) or keys | pad) | Hazard.bits(1), Cpu.think(M.cpu, w, 2) | Hazard.bits(2)
+    Engine.step(w, a, b)
+    Film.add(a, b)
+    report(w.events)
+    report(Match.swings(w, M.swing))
     return true
 end
 
--- 自分の入力を、少し先のコマの分として送る
-local function sendInput(w)
-    if not M.id then return end
-    local list
-    while M.written < w.frame + M.delay do
-        M.written = M.written + 1
-        local bits = keys | pad | Hazard.bits(M.me)
-        M.mine[M.written] = bits
-        list = list or {}
-        list[#list + 1] = bits
-    end
-    if list then
-        for _, v in ipairs(list) do M.out[#M.out + 1] = v end
-    end
-    if #M.out > 0 and (GetGameTimer() - M.sentAt >= 30 or #M.out >= 6) then
-        TriggerServerEvent('kakuge:input', M.id, M.sent + 1, M.out)
-        M.sent, M.out, M.sentAt = M.sent + #M.out, {}, GetGameTimer()
-    end
+-- 自分の入力を送る。変わったときはすぐ、変わらないときは 33 ミリ秒ごと。多すぎるとサーバーに捨てられるので、1 秒に 40 回まで
+local function sendInput(now)
+    local s = M.sync
+    if not s then return end
+    M.fresh = Sync.write(s, keys | pad | Hazard.bits(M.me)) or M.fresh
+    if #s.out == 0 or M.room < 1 or not M.fresh and now - M.sentAt < 33 then return end
+    local from, list = Sync.take(s)
+    TriggerServerEvent('kakuge:input', M.id, from, list, s.world.frame, s.lead)
+    M.fresh, M.sentAt, M.room = false, now, M.room - 1
 end
 
-function Match.input(from, list)
-    if not M then return end
-    for i, v in ipairs(list) do M.theirs[from + i - 1] = v end
+-- 届いた入力を反映する。予想が外れていれば world が入れ替わる
+local function settle()
+    if not M.sync then return end
+    report(Sync.settle(M.sync))
+    M.world = M.sync.world
+end
+
+function Match.input(from, list, at, lead)
+    if M and M.sync then Sync.receive(M.sync, from, list, at, lead) end
 end
 
 local function loadAnims()
@@ -169,15 +162,19 @@ Match.loadAnims = loadAnims
 function Match.start(opts)
     local watch = opts.watch
     local ped = watch and watch.ped or PlayerPedId()
-    M = { watch = watch, rival = watch and Cpu.new(watch.level, GetGameTimer() + 977, watch.full[1]) or nil, id = opts.id, me = opts.me, delay = opts.delay or 0, mine = {}, theirs = {}, swing = {}, out = {}, sent = 0, written = 0, sentAt = 0, beatAt = 0, foe = opts.foe, hide = opts.hide, done = opts.done, ped = ped, health = GetEntityHealth(ped),
+    M = { watch = watch, rival = watch and Cpu.new(watch.level, GetGameTimer() + 977, watch.full[1]) or nil, id = opts.id, me = opts.me, swing = {}, sentAt = 0, room = 5, beatAt = 0, foe = opts.foe, hide = opts.hide, done = opts.done, ped = ped, health = GetEntityHealth(ped),
           cpu = not opts.id and Cpu.new(opts.level, GetGameTimer(), watch and watch.full[2]) or nil, world = Engine.new(opts.seed, opts.stage.wall, opts.stage.gap, opts.arts), stage = opts.stage }
     local this = M
     keys = 0
     Crowd.clear()
     Film.reset()
+    M.sure = M.world
     if M.id then
-        for f = 1, M.delay do M.mine[f], M.theirs[f] = 0, 0 end
-        M.written, M.sent = M.delay, M.delay
+        M.sync = Sync.new(M.sure, M.me, opts.delay, { swings = Match.swings, sure = function(w, a, b)
+            Film.add(a, b)
+            if w.frame % 120 == 0 then TriggerServerEvent('kakuge:sum', this.id, w.frame, Engine.sum(w)) end
+        end })
+        M.world = M.sync.world
     end
     View.prepare(ped)
     View.prepare(opts.foe)
@@ -205,20 +202,23 @@ function Match.start(opts)
                 M.beatAt = now
                 TriggerServerEvent('kakuge:beat', M.id)
             end
-            local w = M.world
-            Hazard.update(w)
-            acc = math.min(acc + dt, 200.0)
-            sendInput(w)
+            M.room = math.min(5, M.room + dt * 0.04)
+            settle()
+            Hazard.update(M.world)
+            acc = math.min(acc + dt * (M.sync and Sync.rate(M.sync) or 1.0), 200.0)
+            sendInput(now)
             local stuck = false
             while acc >= STEP do
-                if not tick(w) then
+                if not tick() then
                     stuck = true
                     acc = math.min(acc, STEP)
                     break
                 end
                 acc = acc - STEP
-                sendInput(w)
+                sendInput(now)
             end
+            local w = M.world
+            if M.sync then Sync.count(M.sync, dt, stuck) end
             if stuck then
                 waiting = waiting or now
                 if now - waiting > 300 then ui({ type = 'waiting', on = true }) end
@@ -231,12 +231,13 @@ function Match.start(opts)
                 waiting = nil
                 ui({ type = 'waiting', on = false })
             end
-            Film.send(w)
-            View.draw(w, dt / 1000)
+            Film.send(M.sure)
+            if M.sync then Sync.fade(M.sync, dt / 1000) end
+            View.draw(w, dt / 1000, M.sync and M.sync.fix)
             hud(w)
-            if w.phase == 'end' and w.pt == 0 then w.pt = 1 M.endAt = now + 900 end
+            if M.sure.phase == 'end' and not M.endAt then M.endAt = now + 900 end
             if M.endAt and now > M.endAt then
-                if M.id then TriggerServerEvent('kakuge:done', M.id, w.winner) end
+                if M.id then TriggerServerEvent('kakuge:done', M.id, M.sure.winner) end
                 Match.stop('end')
             end
         end
@@ -261,7 +262,8 @@ function Match.stop(reason)
     RemoveAnimDict(ClipDict)
     Film.reset()
     TriggerServerEvent('kakuge:look')
-    if m.done then m.done(m.world.winner, reason) end
+    if m.sync then print(('[kakuge %s] %s'):format(GetResourceMetadata(GetCurrentResourceName(), 'version', 0), Sync.report(m.sync))) end
+    if m.done then m.done(m.sure.winner, reason) end
 end
 
 function Match.debug()

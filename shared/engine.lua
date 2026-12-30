@@ -691,6 +691,20 @@ function Engine.step(w, in1, in2)
     end
 end
 
+function Engine.copy(w)
+    local out = { events = {}, shots = {} }
+    for k, v in pairs(w) do if type(v) ~= 'table' then out[k] = v end end
+    for i = 1, 2 do
+        out[i] = {}
+        for k, v in pairs(w[i]) do out[i][k] = v end
+        if w.shots[i] then
+            out.shots[i] = {}
+            for k, v in pairs(w.shots[i]) do out.shots[i][k] = v end
+        end
+    end
+    return out
+end
+
 -- 今の形 → 動きの名前と、0〜1 の進み具合
 function Engine.pose(f)
     local s, t = f.state, f.t

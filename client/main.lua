@@ -247,13 +247,13 @@ RegisterNetEvent('kakuge:go', function(id)
         if reason == 'end' and not p.data.ranked then say(T.free) end
         if reason == 'end' then TriggerEvent('kakuge:finished', { npc = false, won = winner == p.data.me, ranked = p.data.ranked }) end
     end })
-    for _, e in ipairs(p.early) do Match.input(e[1], e[2]) end
+    for _, e in ipairs(p.early) do Match.input(table.unpack(e)) end
 end)
 
-RegisterNetEvent('kakuge:input', function(id, from, list)
+RegisterNetEvent('kakuge:input', function(id, ...)
     if not waiting or waiting.id ~= id then return end
     -- 相手のほうが先に始まると、こちらの準備の前に届くので、ためておく
-    if Match.active() then Match.input(from, list) else waiting.early[#waiting.early + 1] = { from, list } end
+    if Match.active() then Match.input(...) else waiting.early[#waiting.early + 1] = { ... } end
 end)
 
 RegisterNetEvent('kakuge:stopped', function(id, key)

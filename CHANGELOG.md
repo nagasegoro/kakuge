@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3] - 2026-12-31
+- In player matches, a move that arrives late is shown from its start, slightly sped up, instead of jumping into the middle. / プレイヤーどうしの試合で、遅れて届いた技を、途中からではなく、出だしから少し早回しで見せる。
+
+## [0.1.2] - 2026-12-31
+- Player matches respond much faster: your own move is shown at once while the opponent's input is predicted, and corrected if the prediction was wrong (rollback). `InputDelay` in `config.lua` sets the remaining delay. / プレイヤーどうしの試合の反応を速くした。相手の入力を予想して先に進め、違っていたら直す(ロールバック)。残りの遅れは `config.lua` の `InputDelay` で変えられる。
+- After a player match, one line about the connection (rollbacks, waiting time, fps) is written to the F8 console. / 試合のあと、通信の様子を F8 の画面に 1 行出す。
+
 ## [0.1.1] - 2026-12-30
 - A player whose connection is lost during a match now loses, instead of the match having no result. `LostSeconds` (time limit) and `LostIsLoss` (loss or no result) can be set in `config.lua`. / 試合中に通信が途絶えた人は負けになる(前は記録なし)。秒数と、負けにするか記録なしにするかは `config.lua` で変えられる。
 - Other matches cannot be started while a challenge is waiting for a reply. / 申し込みの返事を待つ間は、ほかの試合を始められない。

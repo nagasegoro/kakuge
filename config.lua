@@ -6,6 +6,7 @@ Config.Locale = 'ja'              -- ja / en
 Config.Range = 3.5                -- 申し込める距離(m)。ox_target の項目に使う
 Config.CommandRange = 7.0            -- コマンドで挑める人の距離(m)
 Config.AcceptSeconds = 15         -- 返事を待つ時間
+Config.InputDelay = 1             -- プレイヤーどうしの試合で、キーの効きをわざと遅らせるコマ数(1 コマ = 約 0.017 秒。0〜11)。小さいほど反応が速く、大きいほど相手の動きが飛びにくい。回線が遅いときは自動で増える
 Config.LostSeconds = 8            -- プレイヤーどうしの試合で、通信がこの秒数を超えて途絶えたら試合を終える(3 以上。短いほど、一時的な乱れでも終わる)
 Config.LostIsLoss = true          -- 上のとき、途絶えた人を負けにする。false = 記録なし(自分で抜けた人・降参した人は、どちらでも負け)
 Config.UseTarget = true           -- ox_target があれば、人を見たときの項目にも出す

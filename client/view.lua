@@ -86,7 +86,7 @@ function View.release(ped)
 end
 
 function View.open(stage, one, two)
-    V = { stage = stage, { ped = one }, { ped = two }, shake = 0, far = 5.0, x = 0.0, emotes = {}, loaded = {} }
+    V = { stage = stage, { ped = one, ease = { late = 0 } }, { ped = two, ease = { late = 0 } }, shake = 0, far = 5.0, x = 0.0, emotes = {}, loaded = {} }
     local v = V
     CreateThread(function() loadEmotes(v) end)
     V.cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
@@ -117,14 +117,15 @@ function View.punch(n) V.punch = math.max(V.punch or 0.0, n) end
 
 function View.shake(n) V.shake = math.max(V.shake or 0, n) end
 
-function View.draw(w, dt)
+-- fix = 通信対戦で、予想のずれをなめらかに消すための位置の差
+function View.draw(w, dt, fix)
     local st = V.stage
     if not st then return end
     if w then
         for i = 1, 2 do
             local f, s = w[i], V[i]
             if DoesEntityExist(s.ped) then
-                local at = Stage.point(st, f.x, f.y)
+                local at = Stage.point(st, f.x + (fix and fix[i][1] or 0.0), math.max(0.0, f.y + (fix and fix[i][2] or 0.0)))
                 local jolt = w.stop > 0 and (f.state == 'hit' or f.state == 'blown') and (w.stop % 2 == 0 and 0.025 or -0.025) or 0.0
                 -- 5 番目 = 動きを残す。false だと、プレイヤーだけ動きが取り消される
                 SetEntityCoordsNoOffset(s.ped, at.x + st.dx * jolt, at.y + st.dy * jolt, at.z + 1.0, true, true, false)
@@ -135,11 +136,13 @@ function View.draw(w, dt)
                 if f.state ~= 'win' or not celebrate(s, w, st, V.emotes) then
                     SetEntityHeading(s.ped, GetHeadingFromVector_2d(st.dx * f.face, st.dy * f.face))
                     local name, t = Engine.pose(f)
+                    if fix then t = Sync.ease(s.ease, name, t, f.t, fix.again, dt) end
                     play(s, f.face == 1 and name or name .. '_m', t)
                 end
             end
         end
     end
+    if fix then fix.again = false end
     local a, b = w and w[1].x or -Engine.START, w and w[2].x or Engine.START
     local _, _, _, aspect = 0, 0, 0, GetAspectRatio(false)
     local wide = math.abs(b - a) + 2.3

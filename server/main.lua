@@ -58,9 +58,10 @@ RegisterNetEvent('kakuge:place', function(id, stage)
     if not m or i ~= 1 then return end
     if not Shows.fits(stage, m[1]) then return close(m, 'noplace', m[1]) end
     m.step, m.stage = 'load', stage
-    -- 遅れの大きいほうに合わせて、入力を先のコマの分として送る
+    -- 遅い回線では、巻き戻しが長くなりすぎないよう、キーの効きを少し遅らせる
     local ping = GetPlayerPing(m[1]) / 2 + GetPlayerPing(m[2]) / 2
-    local delay = math.max(4, math.min(12, math.ceil((ping + 45) / 16.7)))
+    local extra = math.max(tonumber(Config.InputDelay) or 1, math.ceil((ping + 45) / 16.7) - 8)
+    local delay = 1 + math.max(0, math.min(11, math.floor(extra)))
     local names, seed = { GetPlayerName(m[1]), GetPlayerName(m[2]) }, math.random(1, 1000000)
     local arts = { Known.equipped(m[1]), Known.equipped(m[2]) }
     for k = 1, 2 do TriggerClientEvent('kakuge:ready', m[k], m.id, { stage = stage, me = k, foe = m[3 - k], names = names, ranked = m.ranked, arts = arts, delay = delay, seed = seed }) end
@@ -117,13 +118,13 @@ RegisterNetEvent('kakuge:beat', function(id)
     if m then m.heard[i] = GetGameTimer() end
 end)
 
-RegisterNetEvent('kakuge:input', function(id, from, list)
+RegisterNetEvent('kakuge:input', function(id, from, list, at, lead)
     local m, i = mine(source, id, 'fight')
-    if not m or type(from) ~= 'number' or type(list) ~= 'table' or #list > 40 then return end
+    if not m or math.type(from) ~= 'integer' or math.type(at) ~= 'integer' or type(lead) ~= 'number' or not (math.abs(lead) < 10000) or type(list) ~= 'table' or #list > 40 then return end
     for _, v in ipairs(list) do
         if math.type(v) ~= 'integer' or v < 0 or v > 4095 then return end
     end
-    TriggerClientEvent('kakuge:input', m[3 - i], m.id, from, list)
+    TriggerClientEvent('kakuge:input', m[3 - i], m.id, from, list, at, lead)
 end)
 
 RegisterNetEvent('kakuge:sum', function(id, frame, sum)

@@ -137,7 +137,7 @@ local function update(s, dt, now, events, shots)
             if e.x then x, y = place(s, e.x, e.y or 0.1) end
             events[#events + 1] = { kind = e.kind, strong = e.strong, wave = e.wave, side = turn(s, e.side), x = x, y = y, up = e.y or 0.1, zoom = s.zoom, loud = s.loud }
         end
-        for _, strong in ipairs(Match.swings(w, s.swing)) do events[#events + 1] = { kind = 'swing', strong = strong, loud = s.loud } end
+        for _, e in ipairs(Match.swings(w, s.swing)) do events[#events + 1] = { kind = 'swing', strong = e.strong, loud = s.loud } end
     end
     if s.at > 0 then
         s.tape = table.move(s.tape, s.at * 2 + 1, #s.tape, 1, {})
